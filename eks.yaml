@@ -1,0 +1,59 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: EKS Cluster stack with tags, logging, and version parameter
+
+Parameters:
+  SubnetIds:
+    Type: List<String>
+    Description: List of subnet IDs for EKS
+  ClusterVersion:
+    Type: String
+    Default: "1.27"
+    Description: Kubernetes version for EKS cluster
+
+Resources:
+  EKSClusterRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: EKSClusterRole
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: 
+                - eks.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonEKSClusterPolicy
+
+  EKSCluster:
+    Type: AWS::EKS::Cluster
+    Properties:
+      Name: learning-eks
+      RoleArn: !GetAtt EKSClusterRole.Arn
+      Version: !Ref ClusterVersion
+      ResourcesVpcConfig:
+        SubnetIds: !Ref SubnetIds
+        EndpointPublicAccess: true
+        EndpointPrivateAccess: false
+      Tags:
+        - Key: Name
+          Value: learning-eks
+      Logging:
+        ClusterLogging:
+          - Types:
+              - api
+              - audit
+              - authenticator
+            Enabled: true
+
+Outputs:
+  EKSClusterName:
+    Description: Name of the EKS cluster
+    Value: !Ref EKSCluster
+  EKSClusterArn:
+    Description: ARN of the EKS cluster
+    Value: !GetAtt EKSCluster.Arn
+  EKSClusterEndpoint:
+    Description: Endpoint of the EKS cluster
+    Value: !GetAtt EKSCluster.Endpoint

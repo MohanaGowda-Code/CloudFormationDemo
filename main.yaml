@@ -1,0 +1,57 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Parent stack to deploy all resources
+
+Resources:
+  NetworkStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: network.yaml
+
+  IAMStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: iam.yaml
+
+  S3Stack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: s3.yaml
+      Parameters:
+        BucketName: MyLearningBucket
+
+  LambdaStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: lambda.yaml
+      Parameters:
+        LambdaRoleArn: !GetAtt IAMStack.Outputs.LambdaRoleArn
+        LambdaS3Bucket: MyLambdaBucket
+        LambdaS3Key: my-lambda-1.0-SNAPSHOT.jar
+
+  ECRStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: ecr.yaml
+      Parameters:
+        RepositoryName: MyECRRepo
+
+  EKSStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: eks.yaml
+      Parameters:
+        SubnetIds:
+          - !GetAtt NetworkStack.Outputs.SubnetId
+
+Outputs:
+  LambdaFunctionArn:
+    Description: ARN of the Lambda function from nested stack
+    Value: !GetAtt LambdaStack.Outputs.LambdaFunctionArn
+
+  EKSClusterArn:
+    Description: ARN of the EKS cluster from nested stack
+    Value: !GetAtt EKSStack.Outputs.EKSClusterArn
+
+  NetworkVpcId:
+    Description: VPC ID from network stack
+    Value: !GetAtt NetworkStack.Outputs.VpcId
